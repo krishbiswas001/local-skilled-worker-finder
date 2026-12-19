@@ -1,28 +1,36 @@
 import { Schema, model } from "mongoose";
+import PointSchema from "./point.js";
 
-const ReportSchema = new Schema(
+const AreaSchema = new Schema(
   {
-    booking: { type: Schema.Types.ObjectId, ref: "Booking", required: true },
-    reporter: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    worker: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    reason: {
+    municipality: { type: String, required: true, trim: true },
+    wards: [{ type: Number, min: 1, max: 35 }],
+  },
+  { _id: false }
+);
+
+const WorkerProfileSchema = new Schema(
+  {
+    user: { type: Schema.Types.ObjectId, ref: "User", required: true, unique: true },
+    service: { type: String, enum: ["plumber", "electrician", "mason"], required: true },
+    experienceYears: { type: Number, min: 0, default: 0 },
+    bio: { type: String, maxlength: 300, trim: true },
+    areas: [AreaSchema],
+    location: { type: PointSchema, required: true },
+    available: { type: Boolean, default: false },
+    verification: {
       type: String,
-      enum: ["no_show", "bad_quality", "overcharge", "other"],
-      required: true,
+      enum: ["pending", "verified", "rejected"],
+      default: "pending",
     },
-    details: { type: String, trim: true },
-    photo: { type: Schema.Types.ObjectId, ref: "Photo" },
-    status: { type: String, enum: ["open", "resolved"], default: "open" },
-    adminAction: {
-      type: String,
-      enum: ["none", "warned", "suspended", "banned"],
-      default: "none",
-    },
-    adminNote: { type: String, trim: true },
-    resolvedBy: { type: Schema.Types.ObjectId, ref: "User" },
+    idPhoto: { type: Schema.Types.ObjectId, ref: "Photo" },
+    ratingAverage: { type: Number, default: 0 },
+    ratingCount: { type: Number, default: 0 },
   },
   { timestamps: true }
 );
 
-const Report = model("Report", ReportSchema);
-export default Report;
+WorkerProfileSchema.index({ location: "2dsphere" });
+
+const WorkerProfile = model("WorkerProfile", WorkerProfileSchema);
+export default WorkerProfile;
